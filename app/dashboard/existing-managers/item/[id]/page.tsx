@@ -81,6 +81,7 @@ export default async function ItemDetailPage({
     .maybeSingle();
 
   let itemVariables: ItemField[] = [];
+  let initialValues: Record<string, string> = {};
   let variablesError: string | null = managerError
     ? managerError.message ?? "Could not load item fields."
     : null;
@@ -118,6 +119,62 @@ export default async function ItemDetailPage({
             fetchVariablesError.message ?? "Could not load item fields.";
         } else {
           itemVariables = (variables ?? []) as ItemField[];
+
+          // Load the most recent saved values for this item. The schema uses a
+          // quoted "MAD" column in the deployed DB, so fall back to it if the
+          // lowercase column isn't present (e.g. before the fix migration).
+          let itemDataRow: { json_data: unknown } | null = null;
+          const { data: lowerMadRow, error: lowerMadError } = await admin
+            .from("item_data")
+            .select("json_data")
+            .eq("user_id", user.id)
+            .eq("manager_item_id", item.id)
+            .eq("mad", false)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (!lowerMadError) {
+            itemDataRow = lowerMadRow as { json_data: unknown } | null;
+          } else if (lowerMadError.code === "42703") {
+            const { data: upperMadRow, error: upperMadError } = await admin
+              .from("item_data")
+              .select("json_data")
+              .eq("user_id", user.id)
+              .eq("manager_item_id", item.id)
+              .eq("MAD", false)
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            if (!upperMadError) {
+              itemDataRow = upperMadRow as { json_data: unknown } | null;
+            } else {
+              console.error(
+                "[existing-managers/item/[id]] item_data lookup",
+                upperMadError
+              );
+            }
+          } else {
+            console.error(
+              "[existing-managers/item/[id]] item_data lookup",
+              lowerMadError
+            );
+          }
+
+          if (
+            itemDataRow?.json_data &&
+            typeof itemDataRow.json_data === "object" &&
+            !Array.isArray(itemDataRow.json_data)
+          ) {
+            const saved = itemDataRow.json_data as Record<string, unknown>;
+            initialValues = Object.fromEntries(
+              itemVariables.map((field) => {
+                const value = saved[String(field.id)];
+                return [String(field.id), typeof value === "string" ? value : ""];
+              })
+            );
+          }
         }
       }
     }
@@ -137,7 +194,13 @@ export default async function ItemDetailPage({
         </p>
       )}
 
-      {itemVariables.length > 0 && <ItemFieldsForm fields={itemVariables} />}
+      {itemVariables.length > 0 && (
+        <ItemFieldsForm
+          fields={itemVariables}
+          managerItemId={String(item.id)}
+          initialValues={initialValues}
+        />
+      )}
     </div>
   );
 }

@@ -44,3 +44,5 @@ env/
 next-env.d.ts
 *.md
 .aider*
+
+supabase/

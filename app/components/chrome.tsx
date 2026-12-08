@@ -292,6 +292,26 @@ function SidebarContent({ pathname }: { pathname: string | null }) {
           </li>
           <li>
             <Link
+              href="/dashboard/restore-managers-items"
+              aria-current={
+                pathname === "/dashboard/restore-managers-items" ||
+                pathname?.startsWith("/dashboard/restore-managers-items/")
+                  ? "page"
+                  : undefined
+              }
+              className={[
+                "block cursor-pointer rounded-lg px-3 py-2 text-sm font-medium transition",
+                pathname === "/dashboard/restore-managers-items" ||
+                pathname?.startsWith("/dashboard/restore-managers-items/")
+                  ? "bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950"
+                  : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900",
+              ].join(" ")}
+            >
+              Restore Managers/Items
+            </Link>
+          </li>
+          <li>
+            <Link
               href="/dashboard/item-template"
               className={[
                 "block cursor-pointer rounded-lg px-3 py-2 text-sm font-medium transition",

@@ -65,6 +65,7 @@ export default function ExistingManagersPage() {
   const [editingManagerId, setEditingManagerId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
+  const [deletingManagerId, setDeletingManagerId] = useState<string | null>(null);
 
   // The inline name editor is a transient interaction. With Cache
   // Components, navigating away hides this page with <Activity> instead of
@@ -170,6 +171,35 @@ export default function ExistingManagersPage() {
       alert("Network error. Please try again.");
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function handleDelete(id: string, managerName: string) {
+    if (!window.confirm(`Delete manager ${managerName}?`)) {
+      return;
+    }
+
+    setDeletingManagerId(id);
+    try {
+      const res = await fetch(`/api/managers/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+
+      if (!res.ok) {
+        alert(data.error ?? "Failed to delete manager");
+        return;
+      }
+
+      setManagers((prev) => prev.filter((manager) => manager.id !== id));
+      if (editingManagerId === id) {
+        cancelEditing();
+      }
+    } catch {
+      alert("Network error. Please try again.");
+    } finally {
+      setDeletingManagerId(null);
     }
   }
 
@@ -337,6 +367,12 @@ export default function ExistingManagersPage() {
                     />
                   </button>
                 </th>
+                <th
+                  scope="col"
+                  className="w-24 px-4 py-3 text-sm font-semibold text-zinc-900 dark:text-zinc-50"
+                >
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -411,6 +447,33 @@ export default function ExistingManagersPage() {
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-zinc-600 dark:text-zinc-400">
                     {formatDateTime(manager.created_at)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <button
+                      type="button"
+                      aria-label={`Delete ${manager.manager_name}`}
+                      title="Delete"
+                      disabled={deletingManagerId === manager.id}
+                      onClick={() => handleDelete(manager.id, manager.manager_name)}
+                      className="inline-flex cursor-pointer items-center justify-center rounded p-1.5 text-zinc-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4h8v2" />
+                        <path d="M19 6l-1 14H6L5 6" />
+                        <path d="M10 11v5" />
+                        <path d="M14 11v5" />
+                      </svg>
+                    </button>
                   </td>
                 </tr>
               ))}

@@ -75,11 +75,13 @@ export default async function ManagerDetailPage({
       .from("managers")
       .select("id, manager_name, user_manager_id, created_at")
       .eq("parent_id", manager.id)
+      .eq("mad", false)
       .order("created_at", { ascending: true }),
     supabase
       .from("manager_item")
       .select("id, item_name, user_item_id")
       .eq("manager_id", manager.id)
+      .eq("mad", false)
       .order("created_at", { ascending: true }),
   ]);
 
@@ -166,6 +168,12 @@ export default async function ManagerDetailPage({
                     Created At
                   </button>
                 </th>
+                <th
+                  scope="col"
+                  className="w-24 px-4 py-3 text-sm font-semibold text-zinc-900 dark:text-zinc-50"
+                >
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -203,6 +211,12 @@ export default async function ManagerDetailPage({
                   >
                     Item Name
                   </button>
+                </th>
+                <th
+                  scope="col"
+                  className="w-24 px-4 py-3 text-sm font-semibold text-zinc-900 dark:text-zinc-50"
+                >
+                  Actions
                 </th>
               </tr>
             </thead>

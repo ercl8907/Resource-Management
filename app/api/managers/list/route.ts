@@ -24,6 +24,7 @@ export async function GET() {
     .from("managers")
     .select("id, manager_name, user_id, user_manager_id, item_template_id, created_at")
     .is("parent_id", null)
+    .eq("mad", false)
     .order("created_at", { ascending: true });
 
   if (error) {

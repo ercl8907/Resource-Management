@@ -15,6 +15,7 @@ export function ItemRows({ rows }: { rows: ItemRow[] }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // The inline name editor is a transient interaction. With Cache
@@ -88,11 +89,41 @@ export function ItemRows({ rows }: { rows: ItemRow[] }) {
     }
   }
 
+  async function handleDelete(id: string, name: string) {
+    if (!window.confirm(`Delete item ${name}?`)) {
+      return;
+    }
+
+    setDeletingId(id);
+    setError(null);
+
+    try {
+      const res = await fetch(`/api/items/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+
+      if (!res.ok) {
+        setError(data.error ?? "Could not delete item. Please try again.");
+        return;
+      }
+
+      if (editingId === id) {
+        cancelEditing();
+      }
+      router.refresh();
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   return (
     <>
       {error && (
         <tr className="border-b border-zinc-200 dark:border-zinc-800">
-          <td className="px-4 py-3">
+          <td colSpan={2} className="px-4 py-3">
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               {error}
             </p>
@@ -159,6 +190,33 @@ export function ItemRows({ rows }: { rows: ItemRow[] }) {
                   </>
                 )}
               </div>
+            </td>
+            <td className="px-4 py-3">
+              <button
+                type="button"
+                aria-label={`Delete ${row.item_name}`}
+                title="Delete"
+                disabled={deletingId === row.id}
+                onClick={() => handleDelete(row.id, row.item_name)}
+                className="inline-flex cursor-pointer items-center justify-center rounded p-1.5 text-zinc-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4h8v2" />
+                  <path d="M19 6l-1 14H6L5 6" />
+                  <path d="M10 11v5" />
+                  <path d="M14 11v5" />
+                </svg>
+              </button>
             </td>
           </tr>
         );

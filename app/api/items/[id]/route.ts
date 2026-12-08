@@ -60,6 +60,66 @@ export async function GET(
   return NextResponse.json({ item });
 }
 
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+
+  let supabase;
+  try {
+    supabase = await createClient();
+  } catch {
+    return NextResponse.json(
+      { error: "Server is not configured. Check Supabase env vars in .env.local." },
+      { status: 500 }
+    );
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  }
+
+  const { data: item, error: lookupError } = await supabase
+    .from("manager_item")
+    .select("id")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (lookupError) {
+    console.error("[items/[id]] delete lookup", lookupError);
+    return NextResponse.json(
+      { error: "Could not delete item. Please try again." },
+      { status: 500 }
+    );
+  }
+
+  if (!item) {
+    return NextResponse.json({ error: "Item not found." }, { status: 404 });
+  }
+
+  const { error: updateError } = await supabase
+    .from("manager_item")
+    .update({ mad: true })
+    .eq("id", id)
+    .eq("user_id", user.id);
+
+  if (updateError) {
+    console.error("[items/[id]] delete update", updateError);
+    return NextResponse.json(
+      { error: "Could not delete item. Please try again." },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({ success: true });
+}
+
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
